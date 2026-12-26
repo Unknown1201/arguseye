@@ -2,40 +2,52 @@
 
 > Sees the whole attack, not just the alerts
 
-**Status: front-end prototype with simulated data and rule-based logic. No ML or live monitoring yet.**
-
 Hackathon idea submission for **HackCrypt 2.0**, **PS-01: Intelligent Multi-Stage Cyberattack Detection and Automated Threat Correlation System**.
 
 ## Problem
 
-One attack can leave separate alerts across login systems, endpoints, and application logs. When teams review each alert alone, they can miss how the events connect and which incident needs attention first.
+One attack can leave separate alerts across login systems, endpoints, and application logs. Looking at each alert alone can hide the bigger picture and make it harder to decide what needs attention first.
 
-## Proposed solution
+## Solution
 
-ArgusEye would bring these events into one place, flag suspicious activity, and connect related events into an attack timeline. A risk score would help an analyst decide what to investigate first. The system would suggest response steps for a person to review, not carry out actions on its own.
+ArgusEye aims to connect related security events into one incident with a timeline, supporting evidence, and response advice. The front-end demo illustrates the idea using fictional events. The full collection, detection, and correlation system remains planned.
 
-The endpoint agent would collect and report events only. It would not be an antivirus or block, quarantine, or remove files.
+## How five events become one incident
 
-## Current front-end prototype
+The main demo scenario plays five fictional events in order:
 
-Open [prototype/index.html](prototype/index.html) in a browser. Keep `style.css` and `script.js` in the same folder. No install or backend is required.
+1. Multiple failed logins.
+2. A successful login from an unfamiliar location.
+3. A change to account permissions.
+4. Access to a sensitive company database.
+5. A large data export.
 
-The prototype uses plain HTML, CSS, and JavaScript, not React. It generates fictional activity in the browser and offers scenario playback, alert filters, account-and-device grouping, a correlation graph, incident details, and rule-based response advice. The demonstration buttons only add simulated events; they do not perform attacks or contact real systems.
+With ArgusEye OFF, these appear as separate alerts. With ArgusEye ON, the demo groups alerts that share the same **user and device**. After two related alerts, it creates an incident and adds the later events to its timeline. By the end of this scenario, all five events appear in one incident with a graph, a plain-language summary, and rule-based advice.
 
-All employee names, account IDs, devices, and network records in the prototype are synthetic. Internal addresses are fictional private-network addresses; external addresses use documentation-only ranges. No live corporate network, endpoint agent, log connector, threat intelligence feed, or database is connected. Labels such as "ONLINE", "CONNECTED", and "MONITORING" describe the simulation only.
+The separate [design scenario](docs/attack-scenario.md) describes the planned failed-login → successful-login → privilege-escalation → lateral-movement → data-export chain. Database access in the current demo does not prove lateral movement. Neither the demo nor the sample records prove a real attack.
 
-Displayed risk and confidence values are illustrative outputs of fixed rules, not measured probabilities, trained ML results, or accuracy claims. The prototype groups alerts by account and device; it does not yet enforce the planned time-window correlation or implement the documented severity x asset importance x confidence formula. Its built-in scenarios are separate from `samples/events.json`, which it does not load.
+## Architecture
 
-Use **HACKATHON DEMO MODE** for a guided simulation, or choose a scenario, run its demonstration, and toggle the ArgusEye engine to compare isolated and grouped alerts.
+This diagram describes the **planned system**, not the current browser-only demo.
 
-## Planned key features
+```mermaid
+flowchart TD
+    A[Python endpoint agent: collect and report only] --> C[FastAPI ingest API]
+    B[Log connectors] --> C
+    C --> D[Detection: rules + Isolation Forest anomaly model]
+    D --> E[NetworkX correlation graph]
+    K[Link keys: user, IP, host, time window] -.-> E
+    E --> F[Risk scoring]
+    F --> G[React dashboard]
+    F --> H[Response advice for analyst review]
+    C --> I[(PostgreSQL: events and incidents)]
+    E --> I
+    F --> I
+```
 
-- Collect endpoint events and logs from other systems.
-- Combine detection rules with an anomaly model to flag activity for review.
-- Link events by user, IP address, host, and time window.
-- Show related alerts as a graph and an ordered timeline.
-- Rank incidents using severity, asset importance, and confidence.
-- Explain why events were linked and provide response advice.
+The proposed agent would only collect and report events. It would not be an antivirus, block processes, or quarantine files. Response advice would require human review; automated containment is not part of this design.
+
+The planned risk formula is **Risk = severity x asset importance x confidence**. The demo does not implement this formula: its displayed scores and confidence percentages are illustrative rule outputs, not measured probabilities or accuracy results.
 
 ## Planned tech stack
 
@@ -43,17 +55,40 @@ Use **HACKATHON DEMO MODE** for a guided simulation, or choose a scenario, run i
 | --- | --- |
 | Python agent | Collect and report endpoint events |
 | FastAPI | Receive events and provide backend APIs |
-| PostgreSQL | Store normalized events and incident records |
+| PostgreSQL | Store events and incident records |
 | Isolation Forest | Flag activity that differs from a learned baseline |
-| NetworkX | Build and inspect the event correlation graph |
-| React | Present the incident dashboard and timeline |
+| NetworkX | Build and inspect the correlation graph |
+| React | Present the dashboard and incident timeline |
 
-## Design materials
+The current demo uses plain HTML, CSS, and JavaScript, not this planned backend or React stack.
 
-- [Architecture](docs/architecture.md): proposed components and data flow.
-- [Attack scenario](docs/attack-scenario.md): a fictional five-stage incident and its correlation links.
-- [Sample events](samples/events.json): five synthetic records for that scenario.
+## Run the demo
 
-## Scope and limits
+**Live demo:** [Open ArgusEye on GitHub Pages](https://unknown1201.github.io/arguseye/prototype/)
 
-This folder contains a client-side simulation, design documents, and sample data. The architecture and attack-scenario documents describe the planned system, not an implemented backend. Python collection, FastAPI ingestion, PostgreSQL storage, Isolation Forest, NetworkX, React, live monitoring, and real response integrations remain planned. No ML model is trained or running. Detection accuracy and performance on real data have not been evaluated. Graph links and heuristic forecasts are demonstration clues, not proof of an attack or reliable predictions.
+To run it locally:
+
+1. Open [prototype/index.html](prototype/index.html) in a browser. Keep `style.css` and `script.js` beside it. No install or backend is required.
+2. Switch **ArgusEye ON** and wait for the simulated initialization to finish.
+3. Leave the scenario set to **Multi-Stage Account Compromise** and click **Run Demonstration Attack**.
+4. Watch the five simulated alerts form one incident, then click an alert or the incident card for details.
+
+You can also use **Hackathon Demo Mode** for a guided comparison. The demonstration controls only generate browser data; they do not perform attacks or connect to real systems.
+
+## Current status
+
+- A front-end prototype uses **simulated data and rule-based logic**, linking alerts by **user and device**.
+- The endpoint agent, log connectors, backend, database, ML model, and IP/time-window correlation are **planned, not built**.
+- IP addresses and timestamps are displayed, but do not control incident grouping. No time-window limit is enforced by the demo.
+- There is no live monitoring, real threat intelligence feed, or response integration. Labels such as "ONLINE", "CONNECTED", and "MONITORING" refer only to the simulation.
+- Names, accounts, hosts, and events are fictional. The prototype uses fictional private-network addresses internally and documentation-only addresses externally.
+- Forecasts and advice come from fixed rules, not trained ML. No real-world detection accuracy or performance has been established.
+- The demo's built-in scenarios do not load `samples/events.json`; those records support the design walkthrough.
+
+## Repository layout
+
+- `docs/architecture.md` — planned architecture and safeguards.
+- `docs/attack-scenario.md` — fictional design scenario, MITRE ATT&CK mappings, and proposed risk formula.
+- `samples/events.json` — five fictional events for the design scenario.
+- `prototype/index.html`, `prototype/style.css`, `prototype/script.js` — browser-only demo.
+- `.gitignore` — Python, Node, build output, and local environment exclusions.
