@@ -1,0 +1,47 @@
+[
+  {
+    "timestamp": "2026-12-01T09:00:00Z",
+    "source": "authentication_log_connector",
+    "host": "workstation-demo-01",
+    "user": "alex.demo",
+    "ip": "198.51.100.23",
+    "action": "repeated_failed_logins_summary",
+    "outcome": "failure"
+  },
+  {
+    "timestamp": "2026-12-01T09:04:00Z",
+    "source": "authentication_log_connector",
+    "host": "workstation-demo-01",
+    "user": "alex.demo",
+    "ip": "198.51.100.23",
+    "action": "login",
+    "outcome": "success"
+  },
+  {
+    "timestamp": "2026-12-01T09:08:00Z",
+    "source": "endpoint_agent",
+    "host": "workstation-demo-01",
+    "user": "alex.demo",
+    "ip": "198.51.100.23",
+    "action": "privilege_escalation",
+    "outcome": "success"
+  },
+  {
+    "timestamp": "2026-12-01T09:13:00Z",
+    "source": "endpoint_agent",
+    "host": "workstation-demo-01",
+    "user": "alex.demo",
+    "ip": "198.51.100.23",
+    "action": "remote_session_to_files-demo-01",
+    "outcome": "success"
+  },
+  {
+    "timestamp": "2026-12-01T09:18:00Z",
+    "source": "application_log_connector",
+    "host": "files-demo-01",
+    "user": "alex.demo",
+    "ip": "192.0.2.10",
+    "action": "data_export",
+    "outcome": "success"
+  }
+]

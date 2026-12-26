@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARGUSEYE — Multi-Stage Threat Correlation &amp; Forecasting SOC</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="mode-off">
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="32" height="32">
+          <polygon points="18,2 33,10.5 33,25.5 18,34 3,25.5 3,10.5" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M8,18 Q18,9 28,18 Q18,27 8,18 Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <circle cx="18" cy="18" r="3.5" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">ARGUS<span>EYE</span></div>
+        <div class="brand-tagline">Sees the whole attack, not just the alerts.</div>
+      </div>
+    </div>
+
+    <div class="telemetry-strip">
+      <div class="telemetry-item">
+        <span class="t-label">SYSTEM STATUS</span>
+        <span class="t-value status-green"><span class="dot pulse-green"></span>ONLINE</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="t-label">CORP NETWORK</span>
+        <span class="t-value status-cyan">CONNECTED</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="t-label">DEVICES</span>
+        <span class="t-value mono" id="statDevices">1,428</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="t-label">ACTIVE USERS</span>
+        <span class="t-value mono" id="statUsers">614</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="t-label">THREAT INTEL</span>
+        <span class="t-value status-amber" id="statIntel">STANDALONE</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="t-label">SYS TIME (UTC)</span>
+        <span class="t-value mono" id="sysClock">00:00:00</span>
+      </div>
+    </div>
+
+    <!-- PRIMARY ARGUSEYE ON/OFF TOGGLE -->
+    <div class="argus-master-control">
+      <div class="toggle-label-group">
+        <span class="toggle-title">ARGUSEYE ENGINE</span>
+        <span class="toggle-sub" id="modeBadgeText">OFF • ISOLATED ALERTS</span>
+      </div>
+      <button id="argusToggleBtn" class="argus-toggle" role="switch" aria-checked="false" title="Toggle ArgusEye Correlation Engine">
+        <span class="toggle-track">
+          <span class="toggle-opt off-opt">OFF</span>
+          <span class="toggle-opt on-opt">ON</span>
+          <span class="toggle-thumb"></span>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTROL & SCENARIO BAR -->
+  <section class="control-bar">
+    <div class="control-group">
+      <button id="runAttackBtn" class="btn btn-danger">
+        <span class="btn-icon">▲</span> RUN DEMONSTRATION ATTACK
+      </button>
+      <button id="demoModeBtn" class="btn btn-purple">
+        <span class="btn-icon">▶</span> HACKATHON DEMO MODE
+      </button>
+      <button id="pauseBtn" class="btn btn-secondary">PAUSE STREAM</button>
+      <button id="resetBtn" class="btn btn-secondary">RESET SIM</button>
+      <button id="clearAckBtn" class="btn btn-ghost">CLEAR ACKNOWLEDGED</button>
+    </div>
+
+    <div class="control-group">
+      <label class="ctrl-select-wrap">
+        <span>SCENARIO</span>
+        <select id="scenarioSelect">
+          <option value="account_compromise">Multi-Stage Account Compromise</option>
+          <option value="insider_exfil">Insider Database Exfiltration</option>
+          <option value="c2_lateral">C2 Beacon &amp; Lateral Recon</option>
+        </select>
+      </label>
+      <label class="ctrl-select-wrap">
+        <span>SPEED</span>
+        <select id="speedSelect">
+          <option value="1">1x</option>
+          <option value="2">2x</option>
+          <option value="0.5">0.5x</option>
+        </select>
+      </label>
+      <label class="ctrl-select-wrap">
+        <span>SEVERITY</span>
+        <select id="severityFilter">
+          <option value="ALL">All</option>
+          <option value="CRITICAL">Critical</option>
+          <option value="HIGH">High</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="LOW">Low</option>
+        </select>
+      </label>
+      <label class="ctrl-select-wrap">
+        <span>SOURCE</span>
+        <select id="sourceFilter">
+          <option value="ALL">All Sources</option>
+          <option value="IAM">IAM / Auth</option>
+          <option value="EDR">EDR / Antivirus</option>
+          <option value="NDR">Network Monitor</option>
+          <option value="DB_AUDIT">DB Audit</option>
+          <option value="PAM">Access Mgmt</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <!-- DEMO MODE PROGRESS BANNER (Hidden unless active) -->
+  <div id="demoBanner" class="demo-banner hidden">
+    <div class="demo-banner-left">
+      <span class="demo-pill">DEMO MODE</span>
+      <span id="demoStepText">Initializing guided walkthrough...</span>
+    </div>
+    <div class="demo-progress-wrap">
+      <div id="demoProgressBar" class="demo-progress-bar"></div>
+    </div>
+    <button id="stopDemoBtn" class="btn btn-xs btn-secondary">STOP DEMO</button>
+  </div>
+
+  <!-- INITIALIZATION OVERLAY FOR ARGUSEYE ON TRANSITION -->
+  <div id="initOverlay" class="init-overlay hidden" aria-live="polite">
+    <div class="init-modal">
+      <div class="init-spinner"></div>
+      <div class="init-title">ARGUSEYE CORRELATION ENGINE</div>
+      <div class="init-steps mono" id="initStepsLog"></div>
+      <div class="init-bar-wrap"><div class="init-bar" id="initBar"></div></div>
+    </div>
+  </div>
+
+  <!-- MAIN SOC WORKSPACE GRID -->
+  <main class="soc-grid">
+    <!-- LEFT COLUMN: LIVE ACTIVITY + RISK OVERVIEW -->
+    <div class="col col-left">
+      <!-- RISK OVERVIEW -->
+      <section class="panel risk-panel">
+        <div class="panel-header">
+          <h2>RISK OVERVIEW</h2>
+          <span class="badge mono" id="eventRateBadge">0 evt/s</span>
+        </div>
+        <div class="risk-kpis">
+          <div class="kpi kpi-crit">
+            <div class="kpi-val" id="countCrit">0</div>
+            <div class="kpi-lbl">CRITICAL</div>
+          </div>
+          <div class="kpi kpi-high">
+            <div class="kpi-val" id="countHigh">0</div>
+            <div class="kpi-lbl">HIGH</div>
+          </div>
+          <div class="kpi kpi-med">
+            <div class="kpi-val" id="countMed">0</div>
+            <div class="kpi-lbl">MEDIUM</div>
+          </div>
+          <div class="kpi kpi-norm">
+            <div class="kpi-val" id="countNorm">0</div>
+            <div class="kpi-lbl">NORMAL</div>
+          </div>
+          <div class="kpi kpi-inc">
+            <div class="kpi-val" id="countInc">0</div>
+            <div class="kpi-lbl">INCIDENTS</div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="riskChart" width="380" height="90"></canvas>
+        </div>
+      </section>
+
+      <!-- LIVE CORPORATE ACTIVITY -->
+      <section class="panel activity-panel">
+        <div class="panel-header">
+          <h2>LIVE CORPORATE ACTIVITY</h2>
+          <span class="badge badge-green">SIMULATED STREAM</span>
+        </div>
+        <div class="feed-list mono" id="activityFeed"></div>
+      </section>
+    </div>
+
+    <!-- CENTER COLUMN: HERO COMPARISON (GRAPH, TIMELINE, INCIDENT STORY) -->
+    <div class="col col-center">
+      <!-- MODE BANNER / HERO VIEW -->
+      <section class="panel hero-panel" id="heroPanel">
+        <div class="panel-header">
+          <div class="header-with-sub">
+            <h2 id="heroTitle">ALERT FRAGMENTATION VIEW (ARGUSEYE OFF)</h2>
+            <span class="sub-caption" id="heroSubtitle">Conventional independent security tools firing unlinked alerts. No automatic cross-event correlation.</span>
+          </div>
+          <div class="legend-inline" id="graphLegend">
+            <span class="leg"><i class="sw sw-obs"></i>Observed</span>
+            <span class="leg"><i class="sw sw-corr"></i>Correlated</span>
+            <span class="leg"><i class="sw sw-pred"></i>Predicted</span>
+          </div>
+        </div>
+
+        <!-- CORRELATION GRAPH / FRAGMENTED STATE -->
+        <div class="graph-container">
+          <canvas id="correlationCanvas" width="760" height="270"></canvas>
+          <div id="graphOverlayMsg" class="graph-overlay-msg">
+            <div class="overlay-tag">CONVENTIONAL MONITORING ACTIVE</div>
+            <p>Security tools are reporting events independently. Activate <strong>ARGUSEYE ON</strong> to normalize streams, link shared identifiers, and reconstruct attack stories.</p>
+          </div>
+        </div>
+
+        <!-- ATTACK TIMELINE -->
+        <div class="timeline-section">
+          <div class="sub-header">
+            <span>RECONSTRUCTED ATTACK TIMELINE</span>
+            <span class="mono muted" id="timelineMeta">Awaiting correlation...</span>
+          </div>
+          <div id="attackTimeline" class="attack-timeline">
+            <div class="empty-state">No correlated incident timeline in standalone mode.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ARGUSEYE INCIDENT INTELLIGENCE (STORY GENERATOR) -->
+      <section class="panel story-panel">
+        <div class="panel-header">
+          <h2>ARGUSEYE INCIDENT INTELLIGENCE</h2>
+          <span class="badge" id="storyBadge">OFFLINE</span>
+        </div>
+        <div id="incidentCardContainer" class="incident-card-container">
+          <div class="empty-state">Activate ArgusEye to generate unified incident cards and plain-English attack explanations.</div>
+        </div>
+        <div id="attackStoryText" class="story-body">
+          Operator manual triage required. Separate identity, network, endpoint, and database alerts are currently unlinked.
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: THREAT ALERTS, PREDICTIVE INTEL, NETWORK ORIGIN -->
+    <div class="col col-right">
+      <!-- THREAT ALERTS -->
+      <section class="panel alerts-panel">
+        <div class="panel-header">
+          <h2>THREAT ALERTS <span class="count-pill" id="alertCountPill">0</span></h2>
+          <span class="badge badge-warn" id="alertsModeBadge">INDEPENDENT</span>
+        </div>
+        <div id="threatAlertsList" class="alerts-list"></div>
+      </section>
+
+      <!-- PREDICTIVE INTELLIGENCE -->
+      <section class="panel predictive-panel">
+        <div class="panel-header">
+          <h2>PREDICTIVE INTELLIGENCE</h2>
+          <span class="badge badge-purple">HEURISTIC FORECAST</span>
+        </div>
+        <div id="predictiveContent" class="predictive-body">
+          <div class="empty-state">Disabled while ArgusEye is OFF.</div>
+        </div>
+        <div class="disclaimer-note">
+          Illustrative rule-based model confidence estimates based on simulated event sequences. Not a guaranteed future event or trained ML accuracy claim.
+        </div>
+      </section>
+
+      <!-- NETWORK ORIGIN INTELLIGENCE -->
+      <section class="panel ip-panel">
+        <div class="panel-header">
+          <h2>NETWORK ORIGIN INTELLIGENCE</h2>
+          <span class="badge badge-cyan">SYNTHETIC IPs</span>
+        </div>
+        <div id="ipIntelList" class="ip-list">
+          <div class="empty-state">No suspicious external origins tracked yet.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- INSPECTOR MODAL / DRAWER -->
+  <div id="inspectorModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="inspectorTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow mono" id="inspectorEyebrow">EVENT INSPECTOR</div>
+          <h3 id="inspectorTitle">Details</h3>
+        </div>
+        <button id="closeModalBtn" class="btn btn-xs btn-secondary">✕ CLOSE</button>
+      </div>
+      <div class="modal-body" id="inspectorBody"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
